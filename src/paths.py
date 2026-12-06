@@ -3,7 +3,7 @@
 Umgebungsvariablen:
     SDG_WORKSPACE   Wurzel des Workspaces, z. B. /pfs/work9/workspace/scratch/ul_lxm75-segmdomaingap
     DATA_ROOT       Ordner mit den Sub-Datensätzen (cem_mitolab).
-                    Default: $SDG_WORKSPACE/data/EMPIAR-11037/data/cem_mitolab
+                    Default: $SDG_WORKSPACE/data/EMPIAR-11037/cem_mitolab
 
 Ohne SDG_WORKSPACE (z. B. auf dem Laptop) wird alles unterhalb des Repo-Ordners angelegt.
 
@@ -19,7 +19,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_DIR = REPO_ROOT / "configs"
 STUDIES_DIR = REPO_ROOT / "studies"
 
-_DATA_SUBPATH = Path("data/EMPIAR-11037/data/cem_mitolab")
+_DATA_SUBPATH = Path("data/EMPIAR-11037/cem_mitolab")
 
 
 def workspace() -> Path | None:

@@ -34,7 +34,7 @@ Große Ordner (`wandb/`, `logs/`, `runs/`, `preview_output/`, `dataset_analysis/
 ```bash
 # in ~/.bashrc
 export SDG_WORKSPACE=/pfs/work9/workspace/scratch/ul_lxm75-segmdomaingap
-# optional, falls die Daten woanders liegen als $SDG_WORKSPACE/data/EMPIAR-11037/data/cem_mitolab:
+# optional, falls die Daten woanders liegen als $SDG_WORKSPACE/data/EMPIAR-11037/cem_mitolab:
 # export DATA_ROOT=/pfad/zu/cem_mitolab
 
 pip install -r requirements.txt
@@ -48,7 +48,7 @@ Ohne `SDG_WORKSPACE` (z. B. Laptop) werden alle Ordner unterhalb des Repos angel
 
 | Was | Ort |
 | --- | --- |
-| Rohdaten | `$DATA_ROOT` (Default `$SDG_WORKSPACE/data/EMPIAR-11037/data/cem_mitolab`) |
+| Rohdaten | `$DATA_ROOT` (Default `$SDG_WORKSPACE/data/EMPIAR-11037/cem_mitolab`) |
 | Runs (Checkpoints, `results.json`, `split.json`) | `$SDG_WORKSPACE/runs/` |
 | W&B-Dateien | `$SDG_WORKSPACE/wandb/` (über `WANDB_DIR`) |
 | SLURM-Logs | `$SDG_WORKSPACE/logs/` |

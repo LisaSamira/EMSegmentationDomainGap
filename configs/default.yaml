@@ -7,7 +7,7 @@ experiment: null           # Name aus configs/experiment/ (wird bei Sweeps mitge
 backbone: dinov3_vitl16    # Name aus configs/backbone/ (liefert model + backbone_name)
 
 # --- Daten ---
-data_root: null            # null -> $DATA_ROOT bzw. <Workspace>/data/EMPIAR-11037/data/cem_mitolab (src/paths.py)
+data_root: null            # null -> $DATA_ROOT bzw. <Workspace>/data/EMPIAR-11037/cem_mitolab (src/paths.py)
 datasets: Bleck2018_SoleusBV2  # genau ein Sub-Datensatz (Datensätze für saubere Domänen nicht mischen!)
 train_size: 25             # 15 | 25 | 50 | 100 | 200 | 400
 val_size: 25               # fest, unabhängig von train_size

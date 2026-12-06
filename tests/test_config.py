@@ -52,7 +52,7 @@ def test_paths_are_resolved(monkeypatch):
     monkeypatch.delenv("DATA_ROOT", raising=False)
     cfg = parse_args([])
     assert cfg["out_dir"] == "/ws/runs"
-    assert cfg["data_root"] == "/ws/data/EMPIAR-11037/data/cem_mitolab"
+    assert cfg["data_root"] == "/ws/data/EMPIAR-11037/cem_mitolab"
     monkeypatch.setenv("DATA_ROOT", "/elsewhere/cem_mitolab")
     assert parse_args([])["data_root"] == "/elsewhere/cem_mitolab"
     assert parse_args(["--data_root", "/x"])["data_root"] == "/x"
