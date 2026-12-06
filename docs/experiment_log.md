@@ -1,0 +1,9 @@
+# Experiment-Log
+
+Eine Zeile pro Studie, Sweep oder wichtigem Einzellauf. Neue Zeilen unten anhängen.
+Reproduzierbarkeit: Git-Tag/Commit + Config (`configs/experiment/<name>.yaml`) + Sweep-IDs (`studies/<studie>/sweeps.csv`).
+
+| ID | Frage | Config / Studie | Commit/Tag | W&B-Projekt | Status | Fazit |
+|---|---|---|---|---|---|---|
+| s01-448 | Ab welcher Trainingsgröße (15–400) trägt ein frozen DINOv3 + leichter Conv-Head? 5 Datensätze, Resize auf 448x448 | `configs/experiment/s01_datasize_448.yaml`, `studies/s01_datasize/` | `v1.0_dataset_size_tests_448x448` | `sdg-datasize-tests` | abgeschlossen (30 Sweeps à 25 Runs) | siehe W&B / Analyse folgt |
+| R00 | Regressionstest der Umstrukturierung: neuer Code vs. Tag v1.0 (n=15, 3 Epochen, gleicher Seed, Val/Test-IoU) | `tests/` + manueller Lauf auf GPU | _noch ausstehend_ | – | offen | – |

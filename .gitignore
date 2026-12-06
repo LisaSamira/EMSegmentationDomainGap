@@ -1,12 +1,13 @@
 # Python Cache
 __pycache__/
 *.py[cod]
+.pytest_cache/
 
 # Logs
 *.log
 logs/
 
-# Ausgaben und Vorschauen
+# Ausgaben und Vorschauen (liegen im Workspace; diese Einträge gelten nur für den Fallback ohne SDG_WORKSPACE)
 preview_output/
 runs/
 wandb/
@@ -19,8 +20,11 @@ dataset_analysis/
 # Lokale Daten
 data/
 
+# Secrets
+.env
+
 # OS-Dateien
 .DS_Store
 
-# SBATCH Files
-*.sh
+# Hinweis: SLURM-Skripte (slurm/*.sbatch, slurm/*.sh) sind jetzt im Repo. Sie enthalten E-Mail und
+# Workspace-Pfade -> vor der Veröffentlichung des Repos bereinigen.

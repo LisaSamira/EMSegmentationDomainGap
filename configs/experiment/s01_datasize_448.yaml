@@ -1,0 +1,11 @@
+# Studie s01: Datensatzgrößen-Test, Input 448x448 (Resize-Modus, v1.0)
+# Referenz-Stand im Git: Tag v1.0_dataset_size_tests_448x448
+# Fixiert hier alles, was die Studie definiert; train_size und die Hyperparameter kommen aus dem Sweep.
+img_size: 448
+val_size: 25
+test_size: 25
+split_mode: contiguous
+split_seed: 0
+seed: 0
+patience: 20
+wandb_project: sdg-datasize-tests

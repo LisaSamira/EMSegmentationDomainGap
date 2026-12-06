@@ -9,26 +9,25 @@ Standardmäßig die ersten N Bilder aus dem Datensatz, oder mit --random zufäll
 
 Beispiele:
     # 5 Bilder aus einem Datensatz als Side-by-Side PNGs exportieren:
-    python preview.py --data_root /home/ul/ul_student/ul_lxm75/workspaces/pfs7wor9/sdg_workspace/EMPIAR-11037/cem_mitolab --dataset Bleck2018_SoleusBV2 --num 5
+    python scripts/preview.py --data_root $DATA_ROOT --dataset Bleck2018_SoleusBV2 --num 5
 
     # Bestimmte Bilder nach Name exportieren:
-    python preview.py --data_root /pfad/cem_mitolab --dataset Bleck2018_SoleusBV2 --names heart_image0.tiff heart_image1.tiff
+    python scripts/preview.py --data_root /pfad/cem_mitolab --dataset Bleck2018_SoleusBV2 --names heart_image0.tiff heart_image1.tiff
 
     # Direkt auf einen Unterordner zeigen:
-    python preview.py --data_root /pfad/cem_mitolab/Bleck2018_SoleusBV2 --num 3
+    python scripts/preview.py --data_root /pfad/cem_mitolab/Bleck2018_SoleusBV2 --num 3
     
     # Zusätzlich zu Kombibild auch Einzeldateien speichern:
-    python preview.py --data_root ... --dataset ... --num 3 --save_individual
+    python scripts/preview.py --data_root ... --dataset ... --num 3 --save_individual
 
     # Nur die Statistik (Mitochondrien-Fläche) für bereits vorhandene Previews neu schreiben:
-    python preview.py --report_only --out_dir preview_output
+    python scripts/preview.py --report_only
 """
 from __future__ import annotations
 
 import argparse
 import csv
 import random
-import re
 from pathlib import Path
 
 import numpy as np
@@ -37,33 +36,11 @@ try:
 except ImportError:
     Image = None
 
-TIFF_EXTS = (".tif", ".tiff")
+import sys
 
-
-def natural_sort_key(s: str) -> tuple[list[tuple[int, int | str]], str]:
-    tokens = re.split(r"(\d+)", s)
-    key: list[tuple[int, int | str]] = []
-    for t in tokens:
-        if not t:
-            continue
-        if t.isdigit():
-            key.append((1, int(t)))
-        else:
-            key.append((0, t.lower()))
-    return (key, s)
-
-
-def load_tiff(path: Path) -> np.ndarray:
-    try:
-        import tifffile
-        a = np.squeeze(tifffile.imread(str(path)))
-    except ImportError:
-        a = np.array(Image.open(str(path)))
-    if a.ndim == 3:
-        a = a[..., 0] if a.shape[-1] in (2, 3, 4) else a[0]
-    if a.ndim != 2:
-        raise ValueError(f"{path}: unerwartete Dimensionen {a.shape}")
-    return a
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src import paths  # noqa: E402
+from src.data.tiff_io import TIFF_EXTS, load_tiff, natural_sort_key  # noqa: E402
 
 
 def norm_image(img: np.ndarray) -> np.ndarray:
@@ -218,7 +195,8 @@ def main():
     p.add_argument("--names", nargs="*", default=None, help="Spezifische Bildnamen (z. B. heart_image0.tiff)")
     p.add_argument("--num", type=int, default=5, help="Anzahl zu konvertierender Bilder (Default: 5)")
     p.add_argument("--random", action="store_true", help="Zufällige Bilder auswählen statt erste N")
-    p.add_argument("--out_dir", default="preview_output", help="Ausgabeordner (Default: preview_output)")
+    p.add_argument("--out_dir", default=str(paths.preview_dir()),
+                   help="Ausgabeordner (Default: <Workspace>/preview_output)")
     p.add_argument("--save_individual", action="store_true", help="Zusätzlich Einzeldateien (_img, _mask, _overlay) speichern")
     p.add_argument("--report_only", action="store_true",
                    help="Keine neuen Previews erzeugen; nur preview_stats.csv für vorhandene _preview.png schreiben "
@@ -228,7 +206,7 @@ def main():
     if Image is None:
         raise SystemExit(
             "Fehler: 'Pillow' ist in dieser Python-Umgebung nicht installiert.\n"
-            "Bitte führe den Befehl im Container aus (z. B. 'python preview.py ...') oder installiere Pillow mit 'pip install pillow'."
+            "Bitte führe den Befehl im Container aus (z. B. 'python scripts/preview.py ...') oder installiere Pillow mit 'pip install pillow'."
         )
 
     if args.report_only:

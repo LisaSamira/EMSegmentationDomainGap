@@ -2,16 +2,16 @@
 
 Beispiele:
     # Einen Datensatz analysieren:
-    python dataset_analysis.py --data_root /pfad/cem_mitolab --dataset Bleck2018_SoleusBV2
+    python scripts/dataset_analysis.py --data_root /pfad/cem_mitolab --dataset Bleck2018_SoleusBV2
 
     # Alle Sub-Datensätze analysieren + Vergleich:
-    python dataset_analysis.py --data_root /pfad/cem_mitolab --all
+    python scripts/dataset_analysis.py --data_root /pfad/cem_mitolab --all
 
     # Nur den Vergleich aus bereits vorhandenen Analysen neu bauen:
-    python dataset_analysis.py --compare_only --out_dir dataset_analysis
+    python scripts/dataset_analysis.py --compare_only
 
     # Schnelltest mit den ersten 50 Bildern:
-    python dataset_analysis.py --data_root /pfad/cem_mitolab --dataset Bleck2018_SoleusBV2 \
+    python scripts/dataset_analysis.py --data_root /pfad/cem_mitolab --dataset Bleck2018_SoleusBV2 \
         --max_images 50 --num_workers 8
 
 Ausgaben pro Datensatz in <out_dir>/<dataset>/:
@@ -55,7 +55,11 @@ try:
 except ImportError:  # Plots werden dann übersprungen
     Image = ImageDraw = ImageFont = None
 
-TIFF_EXTS = (".tif", ".tiff")
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src import paths  # noqa: E402
+from src.data.tiff_io import TIFF_EXTS, load_tiff, natural_sort_key  # noqa: E402
 DEFAULT_CUTOFFS = [0.0, 1.0, 5.0, 10.0, 20.0, 30.0, 50.0]
 AREA_BINS = [0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0, 50.0, 100.0]
 AREA_BIN_LABELS = ["0"] + [f"{AREA_BINS[i]:g}-{AREA_BINS[i + 1]:g}" for i in range(len(AREA_BINS) - 1)]
@@ -86,28 +90,6 @@ DATASET_FIELDS = [
 # --------------------------------------------------------------------------- #
 # Einlesen
 # --------------------------------------------------------------------------- #
-def natural_sort_key(s: str) -> tuple[list[tuple[int, int | str]], str]:
-    tokens = re.split(r"(\d+)", s)
-    key: list[tuple[int, int | str]] = []
-    for t in tokens:
-        if not t:
-            continue
-        key.append((1, int(t)) if t.isdigit() else (0, t.lower()))
-    return (key, s)
-
-
-def load_tiff(path: Path) -> np.ndarray:
-    try:
-        import tifffile
-        a = np.squeeze(tifffile.imread(str(path)))
-    except ImportError:
-        from PIL import Image as PILImage
-        a = np.array(PILImage.open(str(path)))
-    if a.ndim == 3:
-        a = a[..., 0] if a.shape[-1] in (2, 3, 4) else a[0]
-    if a.ndim != 2:
-        raise ValueError(f"{path}: unerwartete Dimensionen {a.shape}")
-    return a
 
 
 def parse_meta(name: str) -> dict:
@@ -859,7 +841,8 @@ def main():
     p.add_argument("--all", action="store_true", help="Explizit alle Sub-Datensätze analysieren")
     p.add_argument("--compare_only", action="store_true",
                    help="Keine Bilder neu analysieren; Vergleich aus vorhandenen summary.json/per_image.csv bauen")
-    p.add_argument("--out_dir", default="dataset_analysis", help="Ausgabeordner (Default: dataset_analysis)")
+    p.add_argument("--out_dir", default=str(paths.analysis_dir()),
+                   help="Ausgabeordner (Default: <Workspace>/dataset_analysis)")
     p.add_argument("--num_workers", type=int, default=4, help="Parallele Prozesse (Default: 4)")
     p.add_argument("--max_images", type=int, default=0, help="0 = alle Bilder (für Schnelltests)")
     p.add_argument("--tiny_area", type=float, default=0.1, help="Schwelle für 'winzige' Masken in %% (Default: 0.1)")
