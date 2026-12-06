@@ -126,6 +126,26 @@ def write_stats_csv(rows: list[dict], path: Path):
         writer.writerows(rows)
 
 
+def write_combined_stats(root: Path):
+    """Baut preview_stats_all.csv aus allen <dataset>/preview_stats.csv neu."""
+    rows = []
+    for d in sorted([d for d in root.iterdir() if d.is_dir()], key=lambda p: natural_sort_key(p.name)):
+        stats = d / "preview_stats.csv"
+        if not stats.exists():
+            continue
+        with open(stats, newline="") as f:
+            for r in csv.DictReader(f):
+                rows.append({"dataset": d.name, **r})
+    if not rows:
+        return
+    combined = root / "preview_stats_all.csv"
+    with open(combined, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=["dataset"] + STATS_FIELDS, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+    print(f"[preview] Gesamtstatistik aktualisiert: {combined}")
+
+
 def find_mask(data_root: Path | None, dataset: str, base: str) -> Path | None:
     if data_root is None:
         return None
@@ -156,7 +176,6 @@ def report_from_previews(out_dir: Path, dataset: str | None = None, data_root: P
     else:
         dirs = sorted([d for d in out_dir.iterdir() if d.is_dir()], key=lambda p: natural_sort_key(p.name))
 
-    all_rows = []
     for d in dirs:
         pngs = sorted(d.glob("*_preview.png"), key=lambda p: natural_sort_key(p.name))
         if not pngs:
@@ -184,19 +203,12 @@ def report_from_previews(out_dir: Path, dataset: str | None = None, data_root: P
                 "n_mitochondria": n_mito,
             })
         write_stats_csv(rows, d / "preview_stats.csv")
-        all_rows += [{"dataset": d.name, **r} for r in rows]
         mean = sum(r["mito_area_percent"] for r in rows) / len(rows)
         empty = sum(1 for r in rows if r["mito_area_percent"] == 0)
         print(f"[report] {d.name}: {len(rows)} Bilder, Mittel {mean:.2f}%, 0%-Bilder: {empty} "
               f"-> {d / 'preview_stats.csv'}")
 
-    if all_rows:
-        combined = out_dir / "preview_stats_all.csv"
-        with open(combined, "w", newline="") as f:
-            writer = csv.DictWriter(f, fieldnames=["dataset"] + STATS_FIELDS, extrasaction="ignore")
-            writer.writeheader()
-            writer.writerows(all_rows)
-        print(f"[report] Gesamt -> {combined}")
+    write_combined_stats(out_dir)
 
 
 def main():
@@ -304,6 +316,7 @@ def main():
     stats_path = out_dir / "preview_stats.csv"
     write_stats_csv(stats_rows, stats_path)
     print(f"\n[preview] Statistik gespeichert: {stats_path.resolve()}")
+    write_combined_stats(Path(args.out_dir))
     print(f"[preview] Fertig! Vorschauen gespeichert in: {out_dir.resolve()}")
 
 

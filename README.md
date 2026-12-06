@@ -29,6 +29,15 @@ huggingface-cli login   # DINOv3 ist ein gated Modell: Zugriff vorher auf Huggin
 
 Benötigt wird `transformers>=4.56` (DINOv3-Unterstützung).
 
+### DINOv3 Access
+
+`facebook/dinov3-vitl16-pretrain-lvd1689m` ist ein **gated model** auf Hugging Face: Meta verlangt die Zustimmung zu den Lizenzbedingungen, bevor das Modell heruntergeladen werden darf.
+
+1. **Zugriff anfordern:** Auf [huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m](https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m) anmelden und auf **„Agree and access repository“** klicken (meist sofort freigeschaltet).
+2. **Im Container authentifizieren:** Read-Token unter [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens) erstellen und `huggingface-cli login` ausführen (oder `export HF_TOKEN="hf_deinTokenHier"` setzen).
+
+Danach lädt `python train.py ...` das Modell automatisch herunter und startet das Training.
+
 ## Datenstruktur
 
 Erwartet wird das bereits in 2D-TIFFs konvertierte CEM-MitoLab (EMPIAR-11037). `--data_root` zeigt auf den Ordner `cem_mitolab`:
@@ -68,9 +77,26 @@ python preview.py --report_only --out_dir preview_output --data_root /pfad/cem_m
 
 # Vollständige Analyse (Fläche, Instanzen, LOC/ROI, Histogramm)
 python dataset_analysis.py --data_root /pfad/cem_mitolab --dataset Bleck2018_SoleusBV2
+
+# Alle Datensätze analysieren + Vergleich bauen
+python dataset_analysis.py --data_root /pfad/cem_mitolab --all
+
+# Nur den Vergleich aus vorhandenen Analysen neu bauen
+python dataset_analysis.py --compare_only --out_dir dataset_analysis
 ```
 
-`preview.py` schreibt `preview_stats.csv` in den Ausgabeordner; `--report_only` erzeugt sie nachträglich aus vorhandenen `_preview.png`. `dataset_analysis.py` schreibt pro Datensatz `per_image.csv`, `per_loc.csv`, `per_roi.csv`, `area_histogram.csv`, `summary.json` und `summary.txt` unter `dataset_analysis/<dataset>/`.
+`preview.py` schreibt `preview_stats.csv` in den Ausgabeordner und aktualisiert danach automatisch `preview_stats_all.csv`; `--report_only` erzeugt beides nachträglich aus vorhandenen `_preview.png`. `dataset_analysis.py` schreibt pro Datensatz `per_image.csv`, `per_loc.csv`, `per_roi.csv`, `area_histogram.csv`, `area_histogram.png`, `summary.json` und `summary.txt` unter `dataset_analysis/<dataset>/`.
+
+Der Vergleich aller Datensätze liegt unter `dataset_analysis/comparison/`:
+
+- `dataset_summary.csv`: eine Zeile pro Datensatz (Bilder, nicht-leere Bilder, leere Masken, Fläche, Instanzen, LOC/ROI, Bildgrößen, genug nicht-leere Bilder für 15/5/5, 25/25/25, 100/25/25, 200/25/25, 400/25/25)
+- `area_cutoffs_counts.csv` / `area_cutoffs_percent.csv`: Bilder mit Fläche > Cut-off (0/1/5/10/20/30/50 %) als Zahlen und Prozent
+- `area_bins.csv` / `area_bins_heatmap.png`: Bilder pro **exaktem 0-%-Bin** + 5-%-Flächenbins (Zahlen und visuell)
+- `image_sizes.csv` / `image_size_totals.csv`: Bildgrößen pro Datensatz bzw. insgesamt
+- `selection_candidates.csv`: Top 25 nach `selection_score` unter Datensätzen mit >=25 **nicht-leeren** Bildern (genug für 15/5/5)
+- `selection_candidates_all.csv`: Top 25 über alle Datensätze
+- `comparison.txt`: lesbare Zusammenfassung
+- `*.png`: visuelle Vergleiche (Fläche, Cut-offs, Bildgrößen, Streudiagramm)
 
 ## Schnellstart
 
