@@ -1,0 +1,15 @@
+# Studie s02: Datensatzgrößen-Test mit variabler Input-Größe, immer Crop (kein Resize)
+# Pro Bild ein Crop img_size x img_size aus dem Originalbild, Auswahl mit >= crop_min_fg Mitochondrien-Fläche.
+# img_size (128 | 224 | 448) wird NICHT hier fixiert, sondern pro Sweep gesetzt: --set img_size=224
+# (Default unten ist nur ein Platzhalter für Einzelläufe.)
+input_mode: crop
+crop_min_fg: 0.05
+crop_seed: 0
+img_size: 224
+val_size: 25
+test_size: 25
+split_mode: contiguous
+split_seed: 0
+seed: 0
+patience: 20
+wandb_project: sdg-datasize-tests

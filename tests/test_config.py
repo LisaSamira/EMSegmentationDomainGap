@@ -27,13 +27,24 @@ def test_defaults_match_v1():
     for k, v in V1_DEFAULTS.items():
         assert d[k] == v, k
         assert type(d[k]) is type(v), f"{k}: {type(d[k])} statt {type(v)}"
-    assert set(d) == set(V1_DEFAULTS) | {"data_root", "out_dir", "experiment", "backbone"}
+    assert set(d) == set(V1_DEFAULTS) | {"data_root", "out_dir", "experiment", "backbone",
+                                         "input_mode", "crop_min_fg", "crop_seed"}
+    # Neue Optionen: Default = v1.0-Verhalten (Resize)
+    assert d["input_mode"] == "resize" and d["crop_min_fg"] == 0.05 and d["crop_seed"] == 0
 
 
 def test_experiment_s01_is_consistent_with_defaults():
     d, e = load_defaults(), load_defaults("s01_datasize_448")
     assert {k: v for k, v in e.items() if k != "experiment"} == {k: v for k, v in d.items() if k != "experiment"}
     assert e["experiment"] == "s01_datasize_448"
+
+
+def test_experiment_s02_is_crop_with_variable_size():
+    e = load_defaults("s02_datasize_inputsize")
+    assert e["input_mode"] == "crop" and e["crop_min_fg"] == 0.05 and e["experiment"] == "s02_datasize_inputsize"
+    assert e["val_size"] == 25 and e["test_size"] == 25 and e["split_mode"] == "contiguous"
+    cfg = parse_args(["--experiment", "s02_datasize_inputsize", "--img_size", "128"])
+    assert cfg["img_size"] == 128 and cfg["input_mode"] == "crop"
 
 
 def test_cli_overrides_and_types():

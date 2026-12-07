@@ -2,6 +2,7 @@
 # Referenz-Stand im Git: Tag v1.0_dataset_size_tests_448x448
 # Fixiert hier alles, was die Studie definiert; train_size und die Hyperparameter kommen aus dem Sweep.
 img_size: 448
+input_mode: resize   # v1.0-Verhalten (ganzes Bild skaliert)
 val_size: 25
 test_size: 25
 split_mode: contiguous

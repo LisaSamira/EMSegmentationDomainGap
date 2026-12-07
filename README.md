@@ -8,12 +8,13 @@ Code für die Masterarbeit *„What makes EM datasets different?“*: Segmentier
 src/                  wiederverwendbarer Code (importierbar, ohne Experiment-Einstellungen)
   paths.py            alle Pfade (Workspace, Daten, Runs, W&B), gesteuert über Umgebungsvariablen
   config.py           Config-Schichtung und CLI
-  data/               tiff_io.py, pairs.py (Dateien finden), splits.py, dataset.py (Dataset, DataLoader)
+  data/               tiff_io.py, pairs.py (Dateien finden), splits.py, crops.py (Crop-Auswahl),
+                      dataset.py (Dataset, DataLoader)
   models/model.py     Backbone + Light Head, MODEL_REGISTRY
   training/           trainer.py (Trainingsschleife), components.py (Loss, Scheduler)
   evaluation/         metrics.py (IoU, Dice)
 scripts/              Startknöpfe: train.py, make_sweep.py, list_datasets.py, make_data_configs.py,
-                      preview.py, dataset_analysis.py
+                      preview.py, dataset_analysis.py, check_crops.py
 configs/              Einstellungen als YAML
   default.yaml          Standardwerte (früher DEFAULTS in train.py)
   backbone/             frozen Backbones
@@ -83,6 +84,18 @@ python scripts/make_data_configs.py
 python -m pytest tests
 ```
 
+### Input: `resize` oder `crop`
+
+`input_mode` (Default `resize` = Verhalten v1.0) und `img_size` (128 | 224 | 448) legen fest, was das Modell sieht:
+
+- `resize`: das ganze Bild wird auf `img_size × img_size` skaliert (Seitenverhältnis wird verzerrt).
+- `crop`: pro Bild **ein** Crop `img_size × img_size` aus dem Originalbild, ohne Resampling. Der Crop wird zufällig (aber pro Bild deterministisch, unabhängig von `train_size`) unter den Positionen gewählt, die mindestens `crop_min_fg` (Default 0.05 = 5 %) Mitochondrien-Fläche enthalten. Gibt es keine solche Position, wird die mit dem größten Anteil genommen. Bilder, die kleiner als der Crop sind, werden unten/rechts mit dem Bildmittelwert aufgefüllt. Bilder mit leerer Originalmaske bleiben leer. Details und Kennzahlen: `src/data/crops.py`, `scripts/check_crops.py`.
+
+```bash
+python scripts/train.py --input_mode crop --img_size 224 --crop_min_fg 0.05 --train_size 25
+python scripts/check_crops.py --datasets Bleck2018_SoleusBV2 --sizes 128 224 448   # Crop-Kennzahlen prüfen (ohne GPU)
+```
+
 Alle Keys aus `configs/default.yaml` sind als `--key wert` überschreibbar, z. B. `--lr 3e-4 --batch_size 16 --img_size 224`. Boolesche Werte: `--amp false`. Feste Werte für alle Sweeps: `--set img_size=224 --set patience=0`.
 
 ### Config-Schichtung
@@ -132,5 +145,6 @@ python scripts/dataset_analysis.py --compare_only
 | Studie | Inhalt |
 | --- | --- |
 | [`s01_datasize`](studies/s01_datasize/README.md) | Datensatzgrößen-Test (15–400 Bilder), Hyperparameter-Sweep pro Größe, Input 448x448 (Resize) |
+| [`s02_datasize_inputsize`](studies/s02_datasize_inputsize/README.md) | wie s01, aber immer Crop und Input-Größen 128 / 224 / 448, für Bleck2018, MitoEM-R, MitoEM-H |
 
 Stand und Fazit aller Studien: [`docs/experiment_log.md`](docs/experiment_log.md).

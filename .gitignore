@@ -18,7 +18,7 @@ dataset_analysis/
 *.pth
 
 # Lokale Daten
-data/
+/data/
 
 # Secrets
 .env

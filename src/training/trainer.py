@@ -11,6 +11,7 @@ import wandb
 
 from src import paths
 from src.config import dataset_tag, load_defaults, resolve_paths
+from src.data.crops import format_crop_stats
 from src.data.dataset import get_dataloaders
 from src.evaluation.metrics import evaluate
 from src.models.model import build_model
@@ -18,13 +19,27 @@ from src.training.components import BCEDiceLoss, make_scheduler
 from src.utils import Timer, seed_everything
 
 
+def _group_and_tags(cfg: dict) -> tuple[str, list[str]]:
+    """W&B-Gruppe/Tags. Resize-Modus (s01, v1.0) bleibt unverändert; Crop-Modus bekommt die Input-Größe dazu."""
+    n = cfg["train_size"]
+    if cfg.get("input_mode", "resize") == "crop":
+        group = f"crop{cfg['img_size']}_train_size_{n}"
+        tags = [f"n{n}", cfg["model"], "crop", f"{cfg['img_size']}px"]
+    else:
+        group, tags = f"train_size_{n}", [f"n{n}", cfg["model"]]
+    if cfg.get("experiment"):
+        tags.append(cfg["experiment"])
+    return group, tags
+
+
 def run(overrides: dict | None = None) -> dict:
     t_run0 = time.perf_counter()
     paths.configure_wandb_dir()
     overrides = overrides or {}
     cfg = resolve_paths({**load_defaults(overrides.get("experiment"), overrides.get("backbone")), **overrides})
+    group, tags = _group_and_tags(cfg)
     wb = wandb.init(project=cfg["wandb_project"], entity=cfg.get("wandb_entity"), mode=cfg["wandb_mode"],
-                    config=cfg, group=f"train_size_{cfg['train_size']}", tags=[f"n{cfg['train_size']}", cfg["model"]])
+                    config=cfg, group=group, tags=tags)
     wcfg = dict(wandb.config)  # Sweep-Werte haben Vorrang
     cfg = resolve_paths({**load_defaults(wcfg.get("experiment"), wcfg.get("backbone")), **wcfg})
     seed_everything(cfg["seed"])
@@ -44,7 +59,13 @@ def run(overrides: dict | None = None) -> dict:
                          "val_files": info["val_files"], "test_files": info["test_files"],
                          "gpu": torch.cuda.get_device_name(0) if device.type == "cuda" else "cpu"},
                         allow_val_change=True)
-    wandb.log({"time/setup_data_s": t_data.elapsed, "time/setup_model_s": t_model.elapsed}, step=0)
+    setup_log = {"time/setup_data_s": t_data.elapsed, "time/setup_model_s": t_model.elapsed}
+    if "crop_stats" in info:  # nur input_mode=crop: Crop-Kennzahlen pro Split (n_new_empty_crops sollte 0 sein)
+        wandb.config.update({"crop_stats": info["crop_stats"]}, allow_val_change=True)
+        for split, st in info["crop_stats"].items():
+            setup_log.update({f"crop/{split}/{k}": v for k, v in st.items()})
+            print(f"[crop] {split}: {format_crop_stats(st)}")
+    wandb.log(setup_log, step=0)
     print(f"[run] n_train={info['n']['train']} val={info['n']['val']} test={info['n']['test']} "
           f"| trainable {n_train_p/1e6:.2f}M / total {n_total_p/1e6:.1f}M")
 

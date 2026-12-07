@@ -7,7 +7,7 @@ Frage: Wie gut funktionieren verschiedene Trainingsgrößen (**15, 25, 50, 100, 
 - **Metriken:** Foreground-IoU und Dice, dazu detaillierte Zeitmessung (Training, Validierung, Test)
 - **Stand im Git:** Tag `v1.0_dataset_size_tests_448x448`
 - **Config:** [`configs/experiment/s01_datasize_448.yaml`](../../configs/experiment/s01_datasize_448.yaml)
-- **Suchraum:** [`sweep_space.yaml`](sweep_space.yaml), **Sweep-IDs:** [`sweeps.csv`](sweeps.csv) (5 Datensätze x 6 Größen = 30 Sweeps, je 25 Runs)
+- **Suchraum:** [`sweep_space.yaml`](sweep_space.yaml), **Sweep-IDs:** [`sweeps.csv`](sweeps.csv) (5 Datensätze x 6 Größen = 30 Sweeps, je 25 Runs; CSV-Spalten `study,dataset,input_mode,img_size,train_size,sweep_id`, alle Zeilen hier `resize,448`)
 - **W&B-Projekt:** `lisa-greiner-university-ulm/sdg-datasize-tests`
 
 Datensätze: `Bleck2018_SoleusBV2`, `Wei2020_MitoEM-H`, `Wei2020_MitoEM-R`, `314W440Y68Pf573BO3p2_3D`, `5j54Gst6j5069xCUpF5M_2D`.
@@ -40,7 +40,7 @@ cem_mitolab/
 
 - Bilder ohne gleichnamige Maske werden übersprungen (mit Warnung).
 - Masken werden binarisiert (`> 0`), die Instanz-Labels also zu einer Vordergrundmaske zusammengefasst.
-- Bilder werden auf `img_size × img_size` skaliert (Default 448, Vielfaches von 16). Nicht-quadratische Bilder werden dabei leicht verzerrt.
+- Bilder werden auf `img_size × img_size` skaliert (`input_mode: resize`, Default 448, Vielfaches von 16). Nicht-quadratische Bilder werden dabei leicht verzerrt. Crop-Variante und weitere Input-Größen: Studie [s02](../s02_datasize_inputsize/README.md).
 
 Für 400 Trainingsbilder werden mindestens `400 + val_size + test_size` Bilder benötigt (Default 450). `python scripts/list_datasets.py --min_images 450` listet die passenden Sub-Datensätze (in CEM-MitoLab genau 10).
 

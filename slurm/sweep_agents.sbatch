@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Startet die W&B-Agents aller Trainingsgrößen einer Studie für einen Datensatz.
-# Die Sweep-IDs stehen in studies/<studie>/sweeps.csv (Spalten: study,dataset,train_size,sweep_id).
+# Die Sweep-IDs stehen in studies/<studie>/sweeps.csv (Spalten: study,dataset,input_mode,img_size,train_size,sweep_id).
 #
 # Aufruf (empfohlen):  bash slurm/submit_sweep.sh <study> <dataset> [count]
 #   z. B.              bash slurm/submit_sweep.sh s01_datasize_448 Bleck2018_SoleusBV2
-# Direkt:              sbatch --export=ALL,STUDY=...,DATASET=...,COUNT=25 slurm/sweep_agents.sbatch
+# Direkt:              sbatch --export=ALL,STUDY=...,DATASET=...,COUNT=25[,IMG_SIZE=224][,SWEEPS_CSV=...] slurm/sweep_agents.sbatch
+# IMG_SIZE (optional): nur Sweeps dieser Input-Größe; Pflicht, wenn die CSV für Studie+Datensatz mehrere Größen enthält.
 
 #SBATCH --job-name=sweep_agents
 #SBATCH --output=/pfs/work9/workspace/scratch/ul_lxm75-segmdomaingap/logs/%x_%j.out
@@ -36,15 +37,23 @@ STUDY="${STUDY:?STUDY nicht gesetzt (z. B. s01_datasize_448)}"
 DATASET="${DATASET:?DATASET nicht gesetzt (z. B. Bleck2018_SoleusBV2)}"
 COUNT="${COUNT:-25}"
 PROJECT="${WANDB_PROJECT_PATH:-lisa-greiner-university-ulm/sdg-datasize-tests}"
-SWEEPS_CSV="${SWEEPS_CSV:-studies/s01_datasize/sweeps.csv}"
+SWEEPS_CSV="${SWEEPS_CSV:-studies/${STUDY%%_*}_*/sweeps.csv}"   # Default-Suche unten, falls nicht gesetzt
+IMG_SIZE="${IMG_SIZE:-}"
 
 # Pfade: alles Große liegt im Workspace (siehe src/paths.py). W&B legt seine Dateien in $WANDB_DIR/wandb/ ab.
 export SDG_WORKSPACE="${SDG_WORKSPACE:-/pfs/work9/workspace/scratch/ul_lxm75-segmdomaingap}"
 export WANDB_DIR="${WANDB_DIR:-$SDG_WORKSPACE}"
 
-mapfile -t ROWS < <(awk -F, -v s="$STUDY" -v d="$DATASET" 'NR>1 && $1==s && $2==d {print $3" "$4}' "$SWEEPS_CSV" | sort -n)
+# CSV-Spalten: 1 study, 2 dataset, 3 input_mode, 4 img_size, 5 train_size, 6 sweep_id
+mapfile -t ROWS < <(awk -F, -v s="$STUDY" -v d="$DATASET" -v z="$IMG_SIZE" \
+    'NR>1 && $1==s && $2==d && (z=="" || $4==z) {print $5" "$6" "$3" "$4}' $SWEEPS_CSV | sort -n)
 if [ "${#ROWS[@]}" -eq 0 ]; then
-    echo "Keine Sweeps für study=$STUDY dataset=$DATASET in $SWEEPS_CSV gefunden." >&2
+    echo "Keine Sweeps für study=$STUDY dataset=$DATASET img_size=${IMG_SIZE:-*} in $SWEEPS_CSV gefunden." >&2
+    exit 1
+fi
+NSIZES=$(printf '%s\n' "${ROWS[@]}" | awk '{print $4}' | sort -u | wc -l)
+if [ "$NSIZES" -gt 1 ]; then
+    echo "Mehrere Input-Größen für $STUDY/$DATASET in $SWEEPS_CSV: IMG_SIZE setzen (z. B. IMG_SIZE=224)." >&2
     exit 1
 fi
 
@@ -55,6 +64,7 @@ echo "Run Parameters:"
 echo "-----------------------------------"
 echo "Study:        $STUDY"
 echo "Dataset:      $DATASET"
+echo "Img size:     ${IMG_SIZE:-<aus CSV>}"
 echo "Project:      $PROJECT"
 echo "Count/Sweep:  $COUNT"
 echo "Workspace:    $SDG_WORKSPACE"
@@ -69,8 +79,8 @@ python3 -c "import torch; print(f'PyTorch: {torch.__version__}'); print(f'CUDA a
 
 echo "=== Starting W&B Agents ==="
 for row in "${ROWS[@]}"; do
-    read -r SIZE SID <<< "$row"
-    echo "--- train_size=$SIZE sweep=$SID ---"
+    read -r SIZE SID MODE IMG <<< "$row"
+    echo "--- train_size=$SIZE sweep=$SID input_mode=$MODE img_size=$IMG ---"
     wandb agent "${PROJECT}/${SID}" --count "${COUNT}"
 done
 
