@@ -51,7 +51,8 @@ def save_overlay(img, msk, y, x, size, out: Path) -> None:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--data_root", default=None, help="Default: $DATA_ROOT (siehe src/paths.py)")
+    ap.add_argument("--data_root", default=str(paths.data_root()),
+                    help="Default: $DATA_ROOT bzw. <Workspace>/data/EMPIAR-11037/cem_mitolab (siehe src/paths.py)")
     ap.add_argument("--datasets", nargs="+", required=True)
     ap.add_argument("--sizes", type=int, nargs="+", default=[128, 224, 448])
     ap.add_argument("--min_fg", type=float, default=0.05)
@@ -60,7 +61,7 @@ def main():
     ap.add_argument("--previews", type=int, default=0, help="Anzahl PNG-Overlays pro Datensatz und Größe")
     a = ap.parse_args()
 
-    root = a.data_root or str(paths.data_root())
+    root = paths.collection_root(a.data_root)
     out_dir = paths.preview_dir() / "crop_check"
     out_dir.mkdir(parents=True, exist_ok=True)
     rows = []

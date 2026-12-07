@@ -1,17 +1,17 @@
 """Vollständige Analyse eines oder aller CEM-MitoLab-Datensätze.
 
 Beispiele:
-    # Einen Datensatz analysieren:
-    python scripts/dataset_analysis.py --data_root /pfad/cem_mitolab --dataset Bleck2018_SoleusBV2
+    # Einen Datensatz analysieren (Default-Datenwurzel: src/paths.py):
+    python scripts/dataset_analysis.py --dataset Bleck2018_SoleusBV2
 
     # Alle Sub-Datensätze analysieren + Vergleich:
-    python scripts/dataset_analysis.py --data_root /pfad/cem_mitolab --all
+    python scripts/dataset_analysis.py --all
 
     # Nur den Vergleich aus bereits vorhandenen Analysen neu bauen:
     python scripts/dataset_analysis.py --compare_only
 
     # Schnelltest mit den ersten 50 Bildern:
-    python scripts/dataset_analysis.py --data_root /pfad/cem_mitolab --dataset Bleck2018_SoleusBV2 \
+    python scripts/dataset_analysis.py --dataset Bleck2018_SoleusBV2 \
         --max_images 50 --num_workers 8
 
 Ausgaben pro Datensatz in <out_dir>/<dataset>/:
@@ -836,7 +836,8 @@ def write_matrix_csv_str(path: Path, index_name: str, cols: list[str],
 # --------------------------------------------------------------------------- #
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--data_root", default=None, help="Pfad zu cem_mitolab (außer bei --compare_only)")
+    p.add_argument("--data_root", default=str(paths.data_root()),
+                   help="Default: $DATA_ROOT bzw. <Workspace>/data/EMPIAR-11037/cem_mitolab (siehe src/paths.py)")
     p.add_argument("--dataset", default=None, help="Ein Sub-Datensatz; ohne Angabe werden alle analysiert")
     p.add_argument("--all", action="store_true", help="Explizit alle Sub-Datensätze analysieren")
     p.add_argument("--compare_only", action="store_true",
@@ -866,13 +867,15 @@ def main():
         build_comparison(out_root, summaries, rows_by_dataset, cutoffs, args.top_n, args.plot_min_images)
         return
 
-    if not args.data_root:
-        p.error("--data_root ist erforderlich (außer bei --compare_only).")
-    root = Path(args.data_root)
+    root = paths.resolve_data_root(args.data_root)
     if not root.is_dir():
         raise SystemExit(f"data_root nicht gefunden: {root}")
 
-    datasets = [args.dataset] if args.dataset else list_datasets(root)
+    if (root / "images").is_dir() and (root / "masks").is_dir():
+        datasets = [root.name]
+        root = root.parent
+    else:
+        datasets = [args.dataset] if args.dataset else list_datasets(root)
     if not datasets:
         raise SystemExit(f"Keine Sub-Datensätze unter {root} gefunden.")
 

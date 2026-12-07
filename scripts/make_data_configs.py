@@ -20,13 +20,14 @@ from src.data.pairs import list_datasets  # noqa: E402
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--root", default=str(paths.data_root()), help="Default: $DATA_ROOT (siehe src/paths.py)")
+    ap.add_argument("--root", "--data_root", dest="root", default=str(paths.data_root()),
+                    help="Default: $DATA_ROOT bzw. <Workspace>/data/EMPIAR-11037/cem_mitolab (siehe src/paths.py)")
     ap.add_argument("--force", action="store_true", help="bestehende Dateien überschreiben")
     a = ap.parse_args()
 
     out_dir = paths.CONFIG_DIR / "data"
     out_dir.mkdir(parents=True, exist_ok=True)
-    for name in list_datasets(a.root):
+    for name in list_datasets(paths.collection_root(a.root)):
         f = out_dir / f"{name}.yaml"
         if f.exists() and not a.force:
             continue

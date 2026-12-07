@@ -70,8 +70,7 @@ def build_parser(defaults: dict, description: str | None = None) -> argparse.Arg
 def resolve_paths(cfg: dict) -> dict:
     """Leere Pfade (null) mit den Workspace-Defaults aus src/paths.py füllen."""
     cfg = dict(cfg)
-    if not cfg.get("data_root"):
-        cfg["data_root"] = str(paths.data_root())
+    cfg["data_root"] = str(paths.collection_root(cfg.get("data_root") or paths.data_root()))
     if not cfg.get("out_dir"):
         cfg["out_dir"] = str(paths.runs_dir())
     return cfg

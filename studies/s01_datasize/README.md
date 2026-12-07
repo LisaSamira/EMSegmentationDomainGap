@@ -27,7 +27,7 @@ Die `wandb agent`-Befehle laufen als separate SLURM-Jobs; auch mehrere Agents au
 
 ## Datenstruktur
 
-Erwartet wird das bereits in 2D-TIFFs konvertierte CEM-MitoLab (EMPIAR-11037). `$DATA_ROOT` zeigt auf den Ordner `cem_mitolab`:
+Erwartet wird das bereits in 2D-TIFFs konvertierte CEM-MitoLab (EMPIAR-11037). `$DATA_ROOT` zeigt auf den Ordner `cem_mitolab` (Default: `/pfs/work9/workspace/scratch/ul_lxm75-segmdomaingap/data/EMPIAR-11037/cem_mitolab`):
 
 ```
 cem_mitolab/

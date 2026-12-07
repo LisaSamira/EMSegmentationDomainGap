@@ -5,7 +5,7 @@
 #     bash slurm/submit_s02.sh
 # Nur eine Kombination:  bash slurm/submit_sweep.sh s02_datasize_inputsize Bleck2018_SoleusBV2 25 224
 set -euo pipefail
-: "${SDG_WORKSPACE:?SDG_WORKSPACE ist nicht gesetzt}"
+export SDG_WORKSPACE="${SDG_WORKSPACE:-/pfs/work9/workspace/scratch/ul_lxm75-segmdomaingap}"
 export SWEEPS_CSV="studies/s02_datasize_inputsize/sweeps.csv"
 n=$(($(wc -l < "$SWEEPS_CSV") - 1))
 [ "$n" -eq 54 ] || { echo "Erwartet 54 Sweeps in $SWEEPS_CSV, gefunden: $n" >&2; exit 1; }

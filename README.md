@@ -36,7 +36,7 @@ Große Ordner (`wandb/`, `logs/`, `runs/`, `preview_output/`, `dataset_analysis/
 # in ~/.bashrc
 export SDG_WORKSPACE=/pfs/work9/workspace/scratch/ul_lxm75-segmdomaingap
 # optional, falls die Daten woanders liegen als $SDG_WORKSPACE/data/EMPIAR-11037/cem_mitolab:
-# export DATA_ROOT=/pfad/zu/cem_mitolab
+# export DATA_ROOT=/pfs/work9/workspace/scratch/ul_lxm75-segmdomaingap/data/EMPIAR-11037/cem_mitolab
 
 pip install -r requirements.txt
 wandb login
@@ -45,7 +45,7 @@ huggingface-cli login   # DINOv3 ist ein gated Modell: Zugriff vorher auf Huggin
 
 Benötigt wird `transformers>=4.56` (DINOv3-Unterstützung). `facebook/dinov3-vitl16-pretrain-lvd1689m` ist gated: Zugriff unter [huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m](https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m) mit „Agree and access repository“ anfordern und ein Read-Token (`huggingface-cli login` oder `export HF_TOKEN=...`) verwenden.
 
-Ohne `SDG_WORKSPACE` (z. B. Laptop) werden alle Ordner unterhalb des Repos angelegt.
+Ohne `SDG_WORKSPACE` wird `/pfs/work9/workspace/scratch/ul_lxm75-segmdomaingap` verwendet, falls es existiert; sonst werden alle Ordner unterhalb des Repos angelegt.
 
 | Was | Ort |
 | --- | --- |

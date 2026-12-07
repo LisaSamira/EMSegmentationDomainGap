@@ -79,7 +79,8 @@ def main():
                     help="Name aus configs/experiment/ (wird als fester Wert an alle Runs weitergegeben)")
     ap.add_argument("--train_sizes", type=int, nargs="+", default=[15, 25, 50, 100, 200, 400])
     ap.add_argument("--count", type=int, default=25, help="Läufe pro Sweep (pro Trainingsgröße)")
-    ap.add_argument("--data_root", default=None, help="Default: $DATA_ROOT (siehe src/paths.py)")
+    ap.add_argument("--data_root", default=str(paths.data_root()),
+                    help="Default: $DATA_ROOT bzw. <Workspace>/data/EMPIAR-11037/cem_mitolab (siehe src/paths.py)")
     ap.add_argument("--datasets", default="Bleck2018_SoleusBV2", help="Genau ein Sub-Datensatz (z. B. 'Bleck2018_SoleusBV2'). Datensätze nicht mischen!")
     ap.add_argument("--project", default=None, help="Default: wandb_project aus der Config")
     ap.add_argument("--entity", default=None)
@@ -90,7 +91,7 @@ def main():
     a = ap.parse_args()
 
     defaults = load_defaults(a.experiment)
-    data_root = a.data_root or str(paths.data_root())
+    data_root = str(paths.collection_root(a.data_root))
     project = a.project or defaults["wandb_project"]
 
     if not a.datasets or a.datasets.lower() == "all" or "," in a.datasets:

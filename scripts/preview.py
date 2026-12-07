@@ -8,17 +8,17 @@ Mit --save_individual speichert es zusätzlich zu dem Kombibild auch _img.png, _
 Standardmäßig die ersten N Bilder aus dem Datensatz, oder mit --random zufällige Bilder (ohne Seed) oder mit --names bestimmte Bilder.
 
 Beispiele:
-    # 5 Bilder aus einem Datensatz als Side-by-Side PNGs exportieren:
-    python scripts/preview.py --data_root $DATA_ROOT --dataset Bleck2018_SoleusBV2 --num 5
+    # 5 Bilder aus einem Datensatz als Side-by-Side PNGs exportieren (Default-Datenwurzel: src/paths.py):
+    python scripts/preview.py --dataset Bleck2018_SoleusBV2 --num 5
 
     # Bestimmte Bilder nach Name exportieren:
-    python scripts/preview.py --data_root /pfad/cem_mitolab --dataset Bleck2018_SoleusBV2 --names heart_image0.tiff heart_image1.tiff
+    python scripts/preview.py --data_root $DATA_ROOT --dataset Bleck2018_SoleusBV2 --names heart_image0.tiff heart_image1.tiff
 
     # Direkt auf einen Unterordner zeigen:
-    python scripts/preview.py --data_root /pfad/cem_mitolab/Bleck2018_SoleusBV2 --num 3
+    python scripts/preview.py --data_root $DATA_ROOT/Bleck2018_SoleusBV2 --num 3
     
     # Zusätzlich zu Kombibild auch Einzeldateien speichern:
-    python scripts/preview.py --data_root ... --dataset ... --num 3 --save_individual
+    python scripts/preview.py --dataset Bleck2018_SoleusBV2 --num 3 --save_individual
 
     # Nur die Statistik (Mitochondrien-Fläche) für bereits vorhandene Previews neu schreiben:
     python scripts/preview.py --report_only
@@ -126,10 +126,11 @@ def write_combined_stats(root: Path):
 def find_mask(data_root: Path | None, dataset: str, base: str) -> Path | None:
     if data_root is None:
         return None
-    for ext in TIFF_EXTS:
-        p = data_root / dataset / "masks" / f"{base}{ext}"
-        if p.exists():
-            return p
+    for mask_dir in (data_root / dataset / "masks", data_root / "masks"):
+        for ext in TIFF_EXTS:
+            p = mask_dir / f"{base}{ext}"
+            if p.exists():
+                return p
     return None
 
 
@@ -190,7 +191,8 @@ def report_from_previews(out_dir: Path, dataset: str | None = None, data_root: P
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--data_root", default=None, help="Pfad zu cem_mitolab oder direkt zum Unterordner")
+    p.add_argument("--data_root", default=str(paths.data_root()),
+                   help="Default: $DATA_ROOT bzw. <Workspace>/data/EMPIAR-11037/cem_mitolab (siehe src/paths.py)")
     p.add_argument("--dataset", default=None, help="Name des Sub-Datensatzes (z. B. Bleck2018_SoleusBV2)")
     p.add_argument("--names", nargs="*", default=None, help="Spezifische Bildnamen (z. B. heart_image0.tiff)")
     p.add_argument("--num", type=int, default=5, help="Anzahl zu konvertierender Bilder (Default: 5)")
@@ -210,18 +212,16 @@ def main():
         )
 
     if args.report_only:
-        report_from_previews(Path(args.out_dir), args.dataset,
-                             Path(args.data_root) if args.data_root else None)
+        report_from_previews(Path(args.out_dir), args.dataset, paths.resolve_data_root(args.data_root))
         return
 
-    if not args.data_root:
-        p.error("--data_root ist erforderlich (außer bei --report_only).")
-
-    root = Path(args.data_root)
-    if args.dataset:
-        ds_dir = root / args.dataset
-    elif (root / "images").is_dir():
+    root = paths.resolve_data_root(args.data_root)
+    if not root.is_dir():
+        p.error(f"data_root nicht gefunden: {root}")
+    if (root / "images").is_dir() and (root / "masks").is_dir():
         ds_dir = root
+    elif args.dataset:
+        ds_dir = root / args.dataset
     else:
         subdirs = [d.name for d in root.iterdir() if d.is_dir() and (d / "images").is_dir()]
         raise ValueError(

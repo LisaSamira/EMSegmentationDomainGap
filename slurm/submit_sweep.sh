@@ -3,7 +3,7 @@
 # Aufruf (im Repo-Ordner):  bash slurm/submit_sweep.sh <study> <dataset> [count] [img_size]
 #   img_size (optional) wählt nur die Sweeps dieser Input-Größe (Pflicht bei s02: 128 | 224 | 448)
 #   z. B.                   bash slurm/submit_sweep.sh s01_datasize_448 Bleck2018_SoleusBV2
-# Benötigt: export SDG_WORKSPACE=/pfs/work9/workspace/scratch/ul_lxm75-segmdomaingap  (z. B. in ~/.bashrc)
+# SDG_WORKSPACE kann per Umgebung überschrieben werden (Default: /pfs/work9/workspace/scratch/ul_lxm75-segmdomaingap).
 set -euo pipefail
 
 STUDY="${1:?Aufruf: bash slurm/submit_sweep.sh <study> <dataset> [count] [img_size]}"
@@ -11,7 +11,7 @@ DATASET="${2:?Aufruf: bash slurm/submit_sweep.sh <study> <dataset> [count] [img_
 COUNT="${3:-25}"
 IMG_SIZE="${4:-}"
 SWEEPS_CSV="${SWEEPS_CSV:-}"
-: "${SDG_WORKSPACE:?SDG_WORKSPACE ist nicht gesetzt}"
+export SDG_WORKSPACE="${SDG_WORKSPACE:-/pfs/work9/workspace/scratch/ul_lxm75-segmdomaingap}"
 
 mkdir -p "$SDG_WORKSPACE/logs"   # muss vor dem Jobstart existieren, sonst gehen die Logs verloren
 
