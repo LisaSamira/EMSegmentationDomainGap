@@ -1,10 +1,14 @@
 # Studie s02: Datensatzgrößen-Test mit variabler Input-Größe, immer Crop (kein Resize)
 # Pro Bild ein Crop img_size x img_size aus dem Originalbild, Auswahl mit >= crop_min_fg Mitochondrien-Fläche.
+# Neue Strategie für zu kleine Bilder: bevorzugt Bilder >= img_size; reichen diese nicht, werden kleine
+# Bilder mit Reflection-Padding auf mindestens img_size erweitert (Bild und Maske gleich).
 # img_size (128 | 224 | 448) wird NICHT hier fixiert, sondern pro Sweep gesetzt: --set img_size=224
 # (Default unten ist nur ein Platzhalter für Einzelläufe.)
-input_mode: crop
+input_mode: crop_reflect
 crop_min_fg: 0.05
 crop_seed: 0
+prefer_native_size: true
+native_size_min_total: 450   # 400 max. train_size + 25 val + 25 test -> Auswahl bleibt über alle train_sizes fix
 img_size: 224
 val_size: 25
 test_size: 25

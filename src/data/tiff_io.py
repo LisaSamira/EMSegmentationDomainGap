@@ -30,6 +30,23 @@ def natural_sort_key(s: str) -> tuple[list[tuple[int, int | str]], str]:
     return (key, s)
 
 
+def tiff_shape(path: Path) -> tuple[int, int]:
+    """Liest nur die 2D-Form (H, W) einer TIFF-Datei, ohne die Pixeldaten zu laden."""
+    try:
+        import tifffile
+        with tifffile.TiffFile(str(path)) as tf:
+            shape = tuple(tf.pages[0].shape)
+    except ImportError:
+        from PIL import Image
+        with Image.open(str(path)) as im:
+            shape = (im.height, im.width)
+    if len(shape) == 3:
+        shape = shape[:2] if shape[-1] in (2, 3, 4) else shape[1:]
+    if len(shape) != 2:
+        raise ValueError(f"{path}: unerwartete Dimensionen {shape}")
+    return int(shape[0]), int(shape[1])
+
+
 def load_tiff(path: Path) -> np.ndarray:
     try:
         import tifffile

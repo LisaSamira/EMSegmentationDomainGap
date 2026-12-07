@@ -20,11 +20,13 @@ from src.utils import Timer, seed_everything
 
 
 def _group_and_tags(cfg: dict) -> tuple[str, list[str]]:
-    """W&B-Gruppe/Tags. Resize-Modus (s01, v1.0) bleibt unverändert; Crop-Modus bekommt die Input-Größe dazu."""
+    """W&B-Gruppe/Tags. Resize-Modus (s01, v1.0) bleibt unverändert; Crop-Modi bekommen die Input-Größe dazu."""
     n = cfg["train_size"]
-    if cfg.get("input_mode", "resize") == "crop":
-        group = f"crop{cfg['img_size']}_train_size_{n}"
-        tags = [f"n{n}", cfg["model"], "crop", f"{cfg['img_size']}px"]
+    input_mode = cfg.get("input_mode", "resize")
+    if input_mode in ("crop", "crop_reflect"):
+        prefix = "reflect" if input_mode == "crop_reflect" else "crop"
+        group = f"{prefix}{cfg['img_size']}_train_size_{n}"
+        tags = [f"n{n}", cfg["model"], input_mode, f"{cfg['img_size']}px"]
     else:
         group, tags = f"train_size_{n}", [f"n{n}", cfg["model"]]
     if cfg.get("experiment"):
@@ -60,11 +62,29 @@ def run(overrides: dict | None = None) -> dict:
                          "gpu": torch.cuda.get_device_name(0) if device.type == "cuda" else "cpu"},
                         allow_val_change=True)
     setup_log = {"time/setup_data_s": t_data.elapsed, "time/setup_model_s": t_model.elapsed}
-    if "crop_stats" in info:  # nur input_mode=crop: Crop-Kennzahlen pro Split (n_new_empty_crops sollte 0 sein)
+    if "crop_stats" in info:  # nur Crop-Modi: Crop-Kennzahlen pro Split (n_new_empty_crops sollte 0 sein)
         wandb.config.update({"crop_stats": info["crop_stats"]}, allow_val_change=True)
         for split, st in info["crop_stats"].items():
-            setup_log.update({f"crop/{split}/{k}": v for k, v in st.items()})
+            setup_log.update({f"crop/{split}/{k}": v for k, v in st.items()
+                              if isinstance(v, (int, float, bool))})
             print(f"[crop] {split}: {format_crop_stats(st)}")
+    if "size_selection" in info:  # nur crop_reflect: Auswahl-/Padding-Details für spätere Vergleiche
+        wandb.config.update({"size_selection": info["size_selection"],
+                             "size_stats": info["size_stats"]}, allow_val_change=True)
+        for split, st in info["size_stats"].items():
+            setup_log.update({f"size/{split}/{k}": int(v) if isinstance(v, bool) else v
+                              for k, v in st.items() if isinstance(v, (int, float, bool))})
+            if st.get("n"):
+                print(f"[size] {split}: n={st['n']} groß={st['n_large']} klein={st['n_small']} "
+                      f"gepaddet={st['n_padded']} (h={st['n_padded_h']}, w={st['n_padded_w']}) "
+                      f"orig_h={st['orig_h_min']}/{st['orig_h_median']:g}/{st['orig_h_max']} "
+                      f"orig_w={st['orig_w_min']}/{st['orig_w_median']:g}/{st['orig_w_max']}")
+        if info.get("size_meta"):
+            columns = ["split", "image", "orig_h", "orig_w", "is_large", "padded", "pad_h", "pad_w",
+                       "crop_y", "crop_x", "crop_size", "crop_fg_frac", "crop_fallback"]
+            setup_log["data/image_sizes"] = wandb.Table(
+                columns=columns, data=[[r.get(c) for c in columns] for r in info["size_meta"]]
+            )
     wandb.log(setup_log, step=0)
     print(f"[run] n_train={info['n']['train']} val={info['n']['val']} test={info['n']['test']} "
           f"| trainable {n_train_p/1e6:.2f}M / total {n_total_p/1e6:.1f}M")

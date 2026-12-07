@@ -1,13 +1,15 @@
-"""Prüft die Crop-Auswahl (input_mode=crop) VOR dem Training, ohne torch/GPU.
+"""Prüft die Crop-Auswahl (input_mode=crop/crop_reflect) VOR dem Training, ohne torch/GPU.
 
 Pro Datensatz und Crop-Größe: wie viele Crops erreichen die Schwelle (crop_min_fg), wie viele fallen auf den
 Fallback zurück, wie viele Crops sind leer (nur weil schon die Originalmaske leer war?), wie viele Bilder sind
-kleiner als der Crop (werden gepaddet). Dazu Min/Median der Bildgrößen.
+kleiner als der Crop (werden gepaddet) und wie groß die Bilder sind. Dazu Min/Median der Bildgrößen und die
+Verteilung der Originalgrößen.
 
 Beispiele (im Container, Repo-Ordner):
     python scripts/check_crops.py --datasets Bleck2018_SoleusBV2 Wei2020_MitoEM-R Wei2020_MitoEM-H
     python scripts/check_crops.py --datasets Bleck2018_SoleusBV2 --sizes 224 --min_fg 0.1 --previews 8
     python scripts/check_crops.py --datasets Bleck2018_SoleusBV2 --max_images 0     # alle Bilder (langsam)
+    python scripts/check_crops.py --datasets Bleck2018_SoleusBV2 --sizes 448 --pad_mode reflect
 
 Ausgabe: Tabelle auf der Konsole + <preview_dir>/crop_check/crop_check.csv (+ PNG-Overlays mit --previews N).
 """
@@ -17,6 +19,7 @@ import argparse
 import csv
 import random
 import sys
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -56,6 +59,8 @@ def main():
     ap.add_argument("--datasets", nargs="+", required=True)
     ap.add_argument("--sizes", type=int, nargs="+", default=[128, 224, 448])
     ap.add_argument("--min_fg", type=float, default=0.05)
+    ap.add_argument("--pad_mode", choices=("mean", "reflect"), default="reflect",
+                    help="Padding für zu kleine Bilder: reflect (neu) oder mean (alt)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--max_images", type=int, default=500, help="Zufallsstichprobe pro Datensatz; 0 = alle")
     ap.add_argument("--previews", type=int, default=0, help="Anzahl PNG-Overlays pro Datensatz und Größe")
@@ -75,27 +80,38 @@ def main():
             loaded.append((p.name, img, msk))
         hs = np.array([m.shape[0] for _, _, m in loaded])
         ws = np.array([m.shape[1] for _, _, m in loaded])
+        size_counts = dict(sorted(Counter(f"{h}x{w}" for h, w in zip(hs, ws)).items()))
         print(f"\n=== {ds}: {len(loaded)} Bilder | H min/med/max = {hs.min()}/{int(np.median(hs))}/{hs.max()} "
               f"| W min/med/max = {ws.min()}/{int(np.median(ws))}/{ws.max()}")
+        print(f"  Größenverteilung: {size_counts}")
         for size in a.sizes:
             metas, shown = [], 0
             for name, img, msk in loaded:
-                ic, mc, meta = extract_crop(img, msk, size, a.min_fg, name, a.seed)
+                ic, mc, meta = extract_crop(img, msk, size, a.min_fg, name, a.seed, pad_mode=a.pad_mode)
                 metas.append(meta)
                 if shown < a.previews and meta["img_fg_frac"] > 0:
-                    save_overlay(np.pad(img, ((0, max(0, size - img.shape[0])), (0, max(0, size - img.shape[1])))),
-                                 np.pad(msk, ((0, max(0, size - msk.shape[0])), (0, max(0, size - msk.shape[1])))),
-                                 meta["y"], meta["x"], size, out_dir / f"{ds}_s{size}_{Path(name).stem}.png")
+                    ph, pw = max(0, size - img.shape[0]), max(0, size - img.shape[1])
+                    if a.pad_mode == "reflect":
+                        img_p = np.pad(img, ((0, ph), (0, pw)), mode="reflect")
+                        msk_p = np.pad(msk, ((0, ph), (0, pw)), mode="reflect")
+                    else:
+                        img_p = np.pad(img, ((0, ph), (0, pw)), mode="constant", constant_values=float(img.mean()))
+                        msk_p = np.pad(msk, ((0, ph), (0, pw)), mode="constant", constant_values=False)
+                    save_overlay(img_p, msk_p, meta["y"], meta["x"], size,
+                                  out_dir / f"{ds}_s{size}_{Path(name).stem}.png")
                     shown += 1
             st = summarize_crops(metas)
             n_small = int(((hs < size) | (ws < size)).sum())
             print(f"  size={size:3d}: >=thr: {st['n'] - st['n_below_thr_nonempty'] - st['n_empty_images']:4d} | "
                   f"fallback: {st['n_below_thr_nonempty']:3d} | leer(Original): {st['n_empty_images']:3d} | "
-                  f"NEU leer: {st['n_new_empty_crops']:3d} | kleiner als Crop: {n_small:3d} | "
+                  f"NEU leer: {st['n_new_empty_crops']:3d} | groß: {st['n_large']:3d} | klein: {st['n_small']:3d} | "
+                  f"gepaddet: {st['n_padded']:3d} (h={st['n_padded_h']}, w={st['n_padded_w']}) | "
+                  f"pad_max h/w: {st['pad_h_max']}/{st['pad_w_max']} | "
                   f"fg_crop mean/med/min: {st['crop_fg_mean']:.3f}/{st['crop_fg_median']:.3f}/{st['crop_fg_min']:.3f} "
                   f"| fg_bild mean: {st['image_fg_mean']:.3f}")
-            rows.append({"dataset": ds, "size": size, "min_fg": a.min_fg, "n_small_images": n_small,
-                         "img_h_min": int(hs.min()), "img_w_min": int(ws.min()), **st})
+            rows.append({"dataset": ds, "size": size, "min_fg": a.min_fg, "pad_mode": a.pad_mode,
+                         "n_small_images": n_small, "img_h_min": int(hs.min()), "img_w_min": int(ws.min()),
+                         **st})
     csv_path = out_dir / "crop_check.csv"
     with open(csv_path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))

@@ -84,16 +84,22 @@ python scripts/make_data_configs.py
 python -m pytest tests
 ```
 
-### Input: `resize` oder `crop`
+### Input: `resize`, `crop` oder `crop_reflect`
 
 `input_mode` (Default `resize` = Verhalten v1.0) und `img_size` (128 | 224 | 448) legen fest, was das Modell sieht:
 
 - `resize`: das ganze Bild wird auf `img_size × img_size` skaliert (Seitenverhältnis wird verzerrt).
-- `crop`: pro Bild **ein** Crop `img_size × img_size` aus dem Originalbild, ohne Resampling. Der Crop wird zufällig (aber pro Bild deterministisch, unabhängig von `train_size`) unter den Positionen gewählt, die mindestens `crop_min_fg` (Default 0.05 = 5 %) Mitochondrien-Fläche enthalten. Gibt es keine solche Position, wird die mit dem größten Anteil genommen. Bilder, die kleiner als der Crop sind, werden unten/rechts mit dem Bildmittelwert aufgefüllt. Bilder mit leerer Originalmaske bleiben leer. Details und Kennzahlen: `src/data/crops.py`, `scripts/check_crops.py`.
+- `crop`: pro Bild **ein** Crop `img_size × img_size` aus dem Originalbild, ohne Resampling. Zu kleine Bilder werden unten/rechts mit dem Bildmittelwert (Maske 0) aufgefüllt.
+- `crop_reflect`: wie `crop`, aber mit neuer Strategie: Bevorzugt werden Bilder, die bereits mindestens `img_size × img_size` haben. Reichen diese nicht für `native_size_min_total` (Default: `train_size + val_size + test_size`), werden kleinere Bilder ergänzt und unten/rechts mit **Reflection-Padding** auf mindestens `img_size` erweitert; Bild und Maske werden gleich behandelt.
+
+In beiden Crop-Modi wird der Crop zufällig (aber pro Bild deterministisch, unabhängig von `train_size`) unter den Positionen gewählt, die mindestens `crop_min_fg` (Default 0.05 = 5 %) Mitochondrien-Fläche enthalten. Gibt es keine solche Position, wird die mit dem größten Anteil genommen. Bilder mit leerer Originalmaske bleiben leer. Details: `src/data/crops.py`, `src/data/sizes.py`, `scripts/check_crops.py`.
+
+`crop_reflect` loggt zusätzlich pro Split die Originalgrößen, die Anzahl großer/kleiner Bilder, Padding-Breiten und die Größenverteilung (`size_selection`, `size_stats`, `size_meta`, W&B-Tabelle `data/image_sizes`), damit sich Reflection-Padding später auswerten lässt.
 
 ```bash
 python scripts/train.py --input_mode crop --img_size 224 --crop_min_fg 0.05 --train_size 25
-python scripts/check_crops.py --datasets Bleck2018_SoleusBV2 --sizes 128 224 448   # Crop-Kennzahlen prüfen (ohne GPU)
+python scripts/train.py --input_mode crop_reflect --img_size 224 --crop_min_fg 0.05 --train_size 25
+python scripts/check_crops.py --datasets Bleck2018_SoleusBV2 --sizes 128 224 448 --pad_mode reflect   # ohne GPU
 ```
 
 Alle Keys aus `configs/default.yaml` sind als `--key wert` überschreibbar, z. B. `--lr 3e-4 --batch_size 16 --img_size 224`. Boolesche Werte: `--amp false`. Feste Werte für alle Sweeps: `--set img_size=224 --set patience=0`.
@@ -145,6 +151,6 @@ python scripts/dataset_analysis.py --compare_only
 | Studie | Inhalt |
 | --- | --- |
 | [`s01_datasize`](studies/s01_datasize/README.md) | Datensatzgrößen-Test (15–400 Bilder), Hyperparameter-Sweep pro Größe, Input 448x448 (Resize) |
-| [`s02_datasize_inputsize`](studies/s02_datasize_inputsize/README.md) | wie s01, aber immer Crop und Input-Größen 128 / 224 / 448, für Bleck2018, MitoEM-R, MitoEM-H |
+| [`s02_datasize_inputsize`](studies/s02_datasize_inputsize/README.md) | wie s01, aber Crop mit Reflection-Padding und Input-Größen 128 / 224 / 448, für Bleck2018, MitoEM-R, MitoEM-H |
 
 Stand und Fazit aller Studien: [`docs/experiment_log.md`](docs/experiment_log.md).

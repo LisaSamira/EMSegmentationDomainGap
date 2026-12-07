@@ -59,7 +59,22 @@ def test_small_image_is_padded_with_mean_and_mask_zero():
     img = np.full((100, 150), 0.4, np.float32)
     ic, mc, meta = extract_crop(img, m, 224, 0.05, "s.tiff", 0)
     assert ic.shape == mc.shape == (224, 224) and meta["padded"]
+    assert meta["pad_mode"] == "mean"
     assert ic[-1, -1] == pytest.approx(0.4) and mc[-1, -1] == 0 and mc.sum() == 900
+
+
+def test_small_image_is_reflected_with_mask():
+    m = np.zeros((2, 2), bool)
+    m[0, 0] = True
+    img = np.arange(4, dtype=np.float32).reshape(2, 2)
+    ic, mc, meta = extract_crop(img, m, 4, 0.0, "r.tiff", 0, pad_mode="reflect")
+    assert ic.shape == mc.shape == (4, 4)
+    assert meta["padded"] and meta["pad_mode"] == "reflect"
+    assert meta["pad_h"] == 2 and meta["pad_w"] == 2
+    assert mc[2:, 2:].sum() > 0  # Maske wurde ebenfalls gespiegelt, nicht mit 0 aufgefüllt
+    st = summarize_crops([meta])
+    assert st["n_padded"] == 1 and st["n_small"] == 1 and st["n_large"] == 0
+    assert st["image_size_counts"] == {"2x2": 1}
 
 
 def test_choose_crop_edge_position_reachable():
