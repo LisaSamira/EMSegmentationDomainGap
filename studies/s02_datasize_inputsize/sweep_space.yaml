@@ -33,6 +33,7 @@ parameters:
 # Überschreibt/ergänzt Parameter nur für eine bestimmte Trainingsgröße.
 # Kleine Datensätze -> mehr Epochen, damit die Zahl der Optimierungsschritte vergleichbar bleibt.
 per_train_size:
+  10:  { epochs: { value: 250 } }
   15:  { epochs: { value: 200 } }
   25:  { epochs: { value: 150 } }
   50:  { epochs: { value: 100 } }

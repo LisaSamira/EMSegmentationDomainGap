@@ -1,9 +1,9 @@
 # Studie s02: Datensatzgrößen-Test mit variabler Input-Größe (Crop + Reflection)
 
-Frage: Wie ändert sich der Effekt der Trainingsgröße (**15, 25, 50, 100, 200, 400 Bilder**), wenn das Modell statt des ganzen, skalierten Bildes einen **Crop** in nativer Auflösung sieht, und wie hängt das von der **Input-Größe (128, 224, 448)** ab?
+Frage: Wie ändert sich der Effekt der Trainingsgröße (**10, 15, 25, 50, 100, 200, 400 Bilder**), wenn das Modell statt des ganzen, skalierten Bildes einen **Crop** in nativer Auflösung sieht, und wie hängt das von der **Input-Größe (128, 224, 448)** ab?
 
-- **Datensätze:** `Bleck2018_SoleusBV2`, `Wei2020_MitoEM-R`, `Wei2020_MitoEM-H` (je einzeln, nie gepoolt)
-- **Kombinationen:** 3 Datensätze × 3 Input-Größen × 6 Trainingsgrößen = **54 Sweeps**, je 25 Runs (= 9 SLURM-Jobs à 6 Sweeps)
+- **Datensätze:** `Bleck2018_SoleusBV2`, `Wei2020_MitoEM-R`, `Wei2020_MitoEM-H`, `314W440Y68Pf573BO3p2_3D`, `5j54Gst6j5069xCUpF5M_2D` (je einzeln, nie gepoolt)
+- **Kombinationen:** 5 Datensätze × 3 Input-Größen × 7 Trainingsgrößen = **105 Sweeps**, je 25 Runs (= 15 SLURM-Jobs à 7 Sweeps)
 - **Config:** [`configs/experiment/s02_datasize_inputsize.yaml`](../../configs/experiment/s02_datasize_inputsize.yaml) (`input_mode: crop_reflect`, `crop_min_fg: 0.05`, `prefer_native_size: true`, `native_size_min_total: 450`); `img_size` wird pro Sweep per `--set img_size=...` gesetzt
 - **Suchraum:** [`sweep_space.yaml`](sweep_space.yaml) (Kopie von s01, damit s01 und s02 unabhängig änderbar sind), **Sweep-IDs:** [`sweeps.csv`](sweeps.csv)
 - **W&B-Projekt:** `lisa-greiner-university-ulm/sdg-datasize-tests`; Gruppe `reflect<img_size>_train_size_<n>`, Tags `crop_reflect`, `<img_size>px`, `s02_datasize_inputsize`, `n<n>`
@@ -37,19 +37,20 @@ Damit lässt sich später auswerten, ob Reflection-Padding einen Unterschied gem
 
 ```bash
 # 0) (im Container, keine GPU nötig) Crop-Kennzahlen vor dem Start prüfen
-python scripts/check_crops.py --datasets Bleck2018_SoleusBV2 Wei2020_MitoEM-R Wei2020_MitoEM-H --previews 5
+python scripts/check_crops.py --datasets Bleck2018_SoleusBV2 Wei2020_MitoEM-R Wei2020_MitoEM-H 314W440Y68Pf573BO3p2_3D 5j54Gst6j5069xCUpF5M_2D --previews 5
 
-# 1) (im Container) 54 Sweeps anlegen -> studies/s02_datasize_inputsize/sweeps.csv
+# 1) (im Container) 105 Sweeps anlegen -> studies/s02_datasize_inputsize/sweeps.csv
 bash slurm/create_sweeps_s02.sh
 
-# 2) (außerhalb des Containers) CSV committen, dann 9 Jobs abschicken
+# 2) (außerhalb des Containers) CSV committen, dann 15 Jobs abschicken
 bash slurm/submit_s02.sh
+# nur die neuen Datensätze:  ONLY_DATASETS="314W440Y68Pf573BO3p2_3D 5j54Gst6j5069xCUpF5M_2D" bash slurm/submit_s02.sh
 # oder einzeln:  bash slurm/submit_sweep.sh s02_datasize_inputsize Bleck2018_SoleusBV2 25 224
 ```
 
 ## Offene Punkte
 
 - Sliding Window (volle Bildfläche für Val/Test).
-- Die Epochenbudgets (`per_train_size`) stammen aus s01; bei 128 px sind Läufe deutlich schneller, bei 448 gleich teuer wie in s01.
+- Die Epochenbudgets (`per_train_size`) stammen aus s01; für 10 Bilder wurde 250 Epochen ergänzt. Bei 128 px sind Läufe deutlich schneller, bei 448 gleich teuer wie in s01.
 - Schwelle `crop_min_fg=0.05` ist ein erster Wert; nach `check_crops.py` ggf. pro Datensatz prüfen, ob sehr viele Fallbacks auftreten.
 - Der alte Mean-Padding-Modus bleibt als `input_mode: crop` erhalten, damit Reflection-Padding vs. Mean-Padding bzw. unveränderte große Bilder verglichen werden können.

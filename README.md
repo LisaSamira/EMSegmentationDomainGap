@@ -151,6 +151,6 @@ python scripts/dataset_analysis.py --compare_only
 | Studie | Inhalt |
 | --- | --- |
 | [`s01_datasize`](studies/s01_datasize/README.md) | Datensatzgrößen-Test (15–400 Bilder), Hyperparameter-Sweep pro Größe, Input 448x448 (Resize) |
-| [`s02_datasize_inputsize`](studies/s02_datasize_inputsize/README.md) | wie s01, aber Crop mit Reflection-Padding und Input-Größen 128 / 224 / 448, für Bleck2018, MitoEM-R, MitoEM-H |
+| [`s02_datasize_inputsize`](studies/s02_datasize_inputsize/README.md) | wie s01, aber Crop mit Reflection-Padding und Input-Größen 128 / 224 / 448, für Bleck2018, MitoEM-R, MitoEM-H, 314W440, 5j54Gst |
 
 Stand und Fazit aller Studien: [`docs/experiment_log.md`](docs/experiment_log.md).

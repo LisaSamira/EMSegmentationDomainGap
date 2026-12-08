@@ -12,6 +12,8 @@ Beispiele (im Container, Repo-Ordner):
     python scripts/check_crops.py --datasets Bleck2018_SoleusBV2 --sizes 448 --pad_mode reflect
 
 Ausgabe: Tabelle auf der Konsole + <preview_dir>/crop_check/crop_check.csv (+ PNG-Overlays mit --previews N).
+Die CSV wird bei jedem Lauf aktualisiert: gleiche Kombination (dataset, size, min_fg, pad_mode) wird ersetzt,
+alle anderen Zeilen bleiben erhalten.
 """
 from __future__ import annotations
 
@@ -50,6 +52,34 @@ def save_overlay(img, msk, y, x, size, out: Path) -> None:
     rgb[y:y + 3, x:x + size] = rgb[y + size - 3:y + size, x:x + size] = (0, 255, 0)
     rgb[y:y + size, x:x + 3] = rgb[y:y + size, x + size - 3:x + size] = (0, 255, 0)
     Image.fromarray(rgb).save(out)
+
+
+def _row_key(r: dict) -> tuple:
+    return (str(r.get("dataset", "")), str(r.get("size", "")),
+            str(r.get("min_fg", "")), str(r.get("pad_mode", "")))
+
+
+def update_csv(csv_path: Path, rows: list[dict]) -> tuple[int, int, int]:
+    """Aktualisiert crop_check.csv: gleiche (dataset,size,min_fg,pad_mode) ersetzen, Rest behalten."""
+    existing_rows, fieldnames = [], []
+    if csv_path.exists():
+        with open(csv_path, newline="") as f:
+            reader = csv.DictReader(f)
+            existing_rows = list(reader)
+            fieldnames = list(reader.fieldnames or [])
+    new_keys = {_row_key(r) for r in rows}
+    merged = [r for r in existing_rows if _row_key(r) not in new_keys] + rows
+    merged.sort(key=lambda r: (str(r.get("dataset", "")), int(r.get("size", 0)),
+                              str(r.get("pad_mode", "")), str(r.get("min_fg", ""))))
+    for r in merged:
+        for k in r:
+            if k not in fieldnames:
+                fieldnames.append(k)
+    with open(csv_path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(merged)
+    return len(merged), len(rows), len(merged) - len(rows)
 
 
 def main():
@@ -113,11 +143,10 @@ def main():
                          "n_small_images": n_small, "img_h_min": int(hs.min()), "img_w_min": int(ws.min()),
                          **st})
     csv_path = out_dir / "crop_check.csv"
-    with open(csv_path, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]))
-        w.writeheader()
-        w.writerows(rows)
-    print(f"\nCSV: {csv_path}" + (f"\nPNGs: {out_dir}" if a.previews else ""))
+    n_total, n_new, n_kept = update_csv(csv_path, rows)
+    print(f"\nCSV: {csv_path} ({n_total} Zeilen; {n_new} neu/aktualisiert, "
+          f"{n_kept} bestehende behalten)"
+          + (f"\nPNGs: {out_dir}" if a.previews else ""))
 
 
 if __name__ == "__main__":
