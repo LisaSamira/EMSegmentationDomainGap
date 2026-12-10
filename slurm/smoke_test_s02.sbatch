@@ -20,6 +20,7 @@
 #SBATCH --mincpus=4
 
 # --- Container Setup ---
+#SBATCH --export=ALL,ENROOT_RUNTIME_PATH=/tmp/enroot-ul_lxm75,XDG_RUNTIME_DIR=/tmp/xdg-ul_lxm75
 #SBATCH --container-image=/pfs/work9/workspace/scratch/ul_lxm75-segmdomaingap/sqsh_images/sdg_2.sqsh
 #SBATCH --container-mounts=/etc/slurm/task_prolog:/etc/slurm/task_prolog,/scratch:/scratch,/usr/lib64/slurm:/usr/lib64/slurm,/usr/lib64/libhwloc.so:/usr/lib64/libhwloc.so,/usr/lib64/libhwloc.so.15:/usr/lib64/libhwloc.so.15,/pfs/work9/workspace/scratch/ul_lxm75-segmdomaingap:/pfs/work9/workspace/scratch/ul_lxm75-segmdomaingap
 #SBATCH --container-mount-home

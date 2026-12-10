@@ -196,7 +196,7 @@ def _write_csv(path: Path, rows: list[dict]) -> None:
             if k not in fields:
                 fields.append(k)
     with open(path, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore", lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
 

@@ -98,7 +98,7 @@ STATS_FIELDS = ["image", "mask", "width", "height", "fg_pixels", "total_pixels",
 
 def write_stats_csv(rows: list[dict], path: Path):
     with open(path, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=STATS_FIELDS, extrasaction="ignore")
+        writer = csv.DictWriter(f, fieldnames=STATS_FIELDS, extrasaction="ignore", lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -117,7 +117,7 @@ def write_combined_stats(root: Path):
         return
     combined = root / "preview_stats_all.csv"
     with open(combined, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=["dataset"] + STATS_FIELDS, extrasaction="ignore")
+        writer = csv.DictWriter(f, fieldnames=["dataset"] + STATS_FIELDS, extrasaction="ignore", lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     print(f"[preview] Gesamtstatistik aktualisiert: {combined}")

@@ -76,7 +76,7 @@ def update_csv(csv_path: Path, rows: list[dict]) -> tuple[int, int, int]:
             if k not in fieldnames:
                 fieldnames.append(k)
     with open(csv_path, "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore")
+        w = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore", lineterminator="\n")
         w.writeheader()
         w.writerows(merged)
     return len(merged), len(rows), len(merged) - len(rows)

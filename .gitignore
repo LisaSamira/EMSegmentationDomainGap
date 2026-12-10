@@ -26,5 +26,8 @@ dataset_analysis/
 # OS-Dateien
 .DS_Store
 
+# Small helper scripts that are not part of the repo but may be useful for local development
+preview_5j54.sbatch
+
 # Hinweis: SLURM-Skripte (slurm/*.sbatch, slurm/*.sh) sind jetzt im Repo. Sie enthalten E-Mail und
 # Workspace-Pfade -> vor der Veröffentlichung des Repos bereinigen.

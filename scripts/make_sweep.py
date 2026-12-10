@@ -66,7 +66,7 @@ def record_sweep(csv_path: str, study: str, dataset: str, input_mode: str, img_s
     new = not p.exists()
     p.parent.mkdir(parents=True, exist_ok=True)
     with open(p, "a", newline="") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")
         if new:
             w.writerow(["study", "dataset", "input_mode", "img_size", "train_size", "sweep_id"])
         w.writerow([study, dataset, input_mode, img_size, train_size, sweep_id])

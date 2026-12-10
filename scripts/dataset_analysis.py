@@ -279,14 +279,14 @@ def summarize(rows: list[dict], tiny_area: float, large_area: float) -> dict:
 # --------------------------------------------------------------------------- #
 def write_per_image(path: Path, rows: list[dict]):
     with open(path, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=PER_IMAGE_FIELDS, extrasaction="ignore")
+        writer = csv.DictWriter(f, fieldnames=PER_IMAGE_FIELDS, extrasaction="ignore", lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
 
 def write_group_csv(path: Path, groups: dict, key_name: str):
     with open(path, "w", newline="") as f:
-        writer = csv.writer(f)
+        writer = csv.writer(f, lineterminator="\n")
         writer.writerow([key_name, "n_images", "n_empty", "area_percent_mean",
                          "area_percent_median", "n_instances_total"])
         for g, s in groups.items():
@@ -308,7 +308,7 @@ def area_bin_counts(areas: list[float]) -> list[int]:
 def write_area_bins(path: Path, areas: list[float]):
     counts = area_bin_counts(areas)
     with open(path, "w", newline="") as f:
-        writer = csv.writer(f)
+        writer = csv.writer(f, lineterminator="\n")
         writer.writerow(["bin_label", "count"])
         for label, c in zip(AREA_BIN_LABELS, counts):
             writer.writerow([label, c])
@@ -662,7 +662,7 @@ def load_per_image(out_root: Path, dataset: str) -> list[dict]:
 
 def write_dict_csv(path: Path, rows: list[dict], fields: list[str]):
     with open(path, "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+        writer = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore", lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
 
@@ -671,7 +671,7 @@ def write_matrix_csv(path: Path, index_name: str, cols: list[float],
                       matrix: dict[str, dict[float, int]], percent: bool = False,
                       n_images: dict[str, int] | None = None):
     with open(path, "w", newline="") as f:
-        writer = csv.writer(f)
+        writer = csv.writer(f, lineterminator="\n")
         writer.writerow([index_name] + [f">{c:g}%" for c in cols])
         for ds, vals in matrix.items():
             if percent:
@@ -730,7 +730,7 @@ def build_comparison(out_root: Path, summaries: dict[str, dict], rows_by_dataset
         n_img = sum(sm["image_size_counts"].get(s, 0) for sm in summaries.values())
         size_totals.append({"size": s, "n_datasets": n_ds, "n_images": n_img})
     with open(comp / "image_size_totals.csv", "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=["size", "n_datasets", "n_images"])
+        writer = csv.DictWriter(f, fieldnames=["size", "n_datasets", "n_images"], lineterminator="\n")
         writer.writeheader()
         writer.writerows(size_totals)
 
@@ -825,7 +825,7 @@ def build_comparison(out_root: Path, summaries: dict[str, dict], rows_by_dataset
 def write_matrix_csv_str(path: Path, index_name: str, cols: list[str],
                           matrix: dict[str, dict[str, int]]):
     with open(path, "w", newline="") as f:
-        writer = csv.writer(f)
+        writer = csv.writer(f, lineterminator="\n")
         writer.writerow([index_name] + cols)
         for ds, vals in matrix.items():
             writer.writerow([ds] + [vals[c] for c in cols])
